@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GestãoPro | Ultimate Suite</title>
+<style>
+    :root {
+        --primary: #4f46e5; --danger: #ef4444; --success: #22c55e; --warning: #f59e0b;
+        --dark: #1e293b; --light: #f8fafc; --border: #e2e8f0; --accent: #6366f1;
+    }
+    *{box-sizing:border-box; font-family: 'Inter', system-ui, sans-serif}
+    body{margin:0; background: var(--light); color: var(--dark)}
+    .hidden{display:none !important}
+
+    header {
+        height: 60px; background: white; border-bottom: 1px solid var(--border);
+        display: flex; justify-content: flex-end; align-items: center; padding: 0 30px;
+        position: sticky; top: 0; z-index: 10;
+    }
+    .user-menu { position: relative; cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--dark); }
+    .dropdown {
+        position: absolute; top: 45px; right: 0; background: white; border: 1px solid var(--border);
+        border-radius: 8px; width: 200px; box-shadow: 0 10px 15px rgba(0,0,0,0.1); display: none;
+    }
+    .dropdown button {
+        width: 100%; padding: 12px; text-align: left; background: none; border: none;
+        cursor: pointer; font-size: 0.85rem; color: var(--dark); border-bottom: 1px solid var(--border);
+    }
+    .dropdown button:hover { background: var(--light); }
+    .user-menu:hover .dropdown { display: block; }
+
+    #loginScreen{height:100vh; display:flex; justify-content:center; align-items:center; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);}
+    #loginBox{background:white; padding:40px; width:360px; border-radius:12px; text-align: center;}
+    #loginBox input {width:100%; padding:12px; margin:8px 0; border: 1px solid var(--border); border-radius: 6px;}
+    #loginBox button {width:100%; padding:12px; background: var(--primary); color:white; border:none; border-radius: 6px; cursor:pointer; font-weight: 600;}
+
+    #app{display:flex; min-height:100vh}
+    aside{width:260px; background: var(--dark); color:white; padding:20px; display: flex; flex-direction: column;}
+    aside h2 { font-size: 1.2rem; margin-bottom: 30px; color: var(--accent); }
+    aside button{width:100%; margin:4px 0; padding:12px 15px; border:none; cursor:pointer; background:transparent; color:#94a3b8; text-align: left; border-radius: 8px; font-size: 0.9rem; transition: 0.3s;}
+    aside button:hover, aside button.active{background: #334155; color: white;}
+    aside button.active{background: var(--primary);}
+
+    main{flex:1; padding:20px 40px; max-width: 1400px; margin: 0 auto; width: 100%;}
+    
+    .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .stat-card { background: white; padding: 20px; border-radius: 12px; border: 1px solid var(--border); cursor: pointer; transition: 0.2s; }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0,0,0,0.05); border-color: var(--primary); }
+    .stat-card small { color: #64748b; font-size: 0.75rem; text-transform: uppercase; font-weight: bold; }
+    .stat-card .val { font-size: 1.6rem; font-weight: 800; margin: 5px 0; display: block; }
+
+    /* MODAL DE EXPLICAÇÃO */
+    #modalExplica {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 100;
+    }
+    .modal-content {
+        background: white; padding: 30px; border-radius: 15px; max-width: 450px; width: 90%;
+        text-align: center; box-shadow: 0 20px 25px rgba(0,0,0,0.2);
+    }
+
+    .help-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px;}
+    .help-card {background: white; padding: 20px; border-radius: 12px; border-left: 5px solid var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 10px;}
+    
+    .form-group {background: white; padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 10px;}
+    .search-bar { width: 100%; margin-bottom: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; }
+    input, select {padding: 10px; border: 1px solid var(--border); border-radius: 6px; outline: none;}
+    table{width:100%; border-collapse:collapse; background: white; border-radius: 8px; overflow: hidden;}
+    th,td{padding:15px; text-align:left; border-bottom: 1px solid var(--border);}
+    th{background:#f8fafc; color: #64748b; font-size: 0.75rem; text-transform: uppercase;}
+    
+    .btn-main {background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600;}
+    .btn-action {padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.75rem; color: white;}
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: bold; color: white; }
+</style>
+</head>
+<body>
+
+<div id="modalExplica" class="hidden" onclick="fecharModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <h3 id="modalTitulo" style="color:var(--primary)"></h3>
+        <p id="modalTexto" style="line-height:1.6; color:#475569; margin-bottom:20px"></p>
+        <button class="btn-main" onclick="fecharModal()">Entendi</button>
+    </div>
+</div>
+
+<div id="loginScreen">
+  <div id="loginBox">
+    <h2>GestãoPro</h2>
+    <input id="userField" placeholder="Usuário">
+    <input id="passField" type="password" placeholder="Senha">
+    <button onclick="realizarLogin()">Acessar</button>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+    <aside>
+      <h2>GestãoPro</h2>
+      <button id="btn-dashboard" onclick="showSection('dashboard')">Painel Geral</button>
+      <button id="btn-estoque" onclick="showSection('estoque')">Estoque</button>
+      <button id="btn-vendas" onclick="showSection('vendas')">Vendas</button>
+      <button id="btn-despesas" onclick="showSection('despesas')">Financeiro</button>
+      <button id="btn-relatorios" onclick="showSection('relatorios')">Relatórios</button>
+      <button id="btn-ajuda" onclick="showSection('ajuda')">Ajuda Inteligente</button>
+    </aside>
+
+    <div style="flex:1; display:flex; flex-direction:column">
+        <header>
+            <div style="margin-right: auto; font-size: 0.9rem;">
+                Mês: <input type="month" id="filtroMesAno" onchange="atualizarTudo()" style="border:none; font-weight:bold;">
+            </div>
+            <div class="user-menu">
+                <span id="userNameHeader">Usuário</span>
+                <div class="dropdown">
+                    <button onclick="limparBanco()" style="color:var(--danger)">Zerar Dados</button>
+                    <button onclick="fazerLogout()">Sair</button>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <section id="dashboard">
+                <div class="dashboard-grid">
+                    <div class="stat-card" onclick="explicar('Faturamento Bruto', 'Representa o valor total que entrou na empresa através das vendas, sem descontar custos ou despesas.')">
+                        <small>Faturamento Bruto</small>
+                        <span class="val" id="fatVal">R$ 0,00</span>
+                    </div>
+                    <div class="stat-card" onclick="explicar('Lucro Bruto', 'É o faturamento menos o custo de compra dos produtos vendidos. Mostra quanto sobra para pagar as contas.')">
+                        <small>Lucro Bruto</small>
+                        <span class="val" id="lbVal">R$ 0,00</span>
+                    </div>
+                    <div class="stat-card" onclick="explicar('Despesas Pagas', 'Soma de todas as despesas (Fixas ou Variáveis) que você já marcou como Pagas neste mês.')">
+                        <small>Despesas Pagas</small>
+                        <span class="val" id="despVal" style="color:var(--danger)">R$ 0,00</span>
+                    </div>
+                    <div class="stat-card" onclick="explicar('Saldo Líquido', 'Resultado final: Lucro Bruto menos Despesas Pagas. É o que realmente ficou no seu bolso.')">
+                        <small>Saldo Líquido</small>
+                        <span class="val" id="liqVal">R$ 0,00</span>
+                    </div>
+                </div>
+            </section>
+
+            <section id="estoque" class="hidden">
+                <input type="text" class="search-bar" id="searchEstoque" placeholder="Pesquisar produto no estoque..." oninput="renderEstoque()">
+                <div class="form-group">
+                    <input id="pnome" placeholder="Produto">
+                    <input id="pqtd" type="number" placeholder="Qtd">
+                    <input id="pcusto" type="number" placeholder="Custo">
+                    <input id="pvenda" type="number" placeholder="Venda">
+                    <button class="btn-main" onclick="addProduto()">Cadastrar</button>
+                </div>
+                <table>
+                    <thead><tr><th>Produto</th><th>Qtd</th><th>Custo</th><th>Venda</th><th>Ações</th></tr></thead>
+                    <tbody id="tEstoque"></tbody>
+                </table>
+            </section>
+
+            <section id="vendas" class="hidden">
+                <input type="text" class="search-bar" id="searchVendas" placeholder="Pesquisar histórico de vendas..." oninput="renderVendas()">
+                <div class="form-group">
+                    <select id="vProdSelect" style="flex:1"></select>
+                    <input id="vQtdInput" type="number" value="1" style="width:70px">
+                    <input type="date" id="vData">
+                    <button class="btn-main" onclick="vender()">Vender</button>
+                </div>
+                <table>
+                    <thead><tr><th>Data</th><th>Produto</th><th>Qtd</th><th>Total</th><th>Ações</th></tr></thead>
+                    <tbody id="tVendas"></tbody>
+                </table>
+            </section>
+
+            <section id="despesas" class="hidden">
+                <div class="form-group">
+                    <input id="dnome" placeholder="Descrição">
+                    <input id="dvalor" type="number" placeholder="Valor">
+                    <select id="dtipo">
+                        <option value="Fixa">Fixa</option>
+                        <option value="Variável">Variável</option>
+                    </select>
+                    <input type="date" id="dData">
+                    <button class="btn-main" onclick="addDespesa()">Lançar</button>
+                </div>
+                <table>
+                    <thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Valor</th><th>Status</th><th>Ações</th></tr></thead>
+                    <tbody id="tDespesas"></tbody>
+                </table>
+            </section>
+
+            <section id="relatorios" class="hidden">
+                <h2>Relatório de Margem</h2>
+                <div class="stat-card" style="max-width: 400px; cursor: default;">
+                    <p>Faturamento Real: <b id="rFat">R$ 0,00</b></p>
+                    <p>Margem de Lucro: <b id="rMargem" style="color:var(--success)">0%</b></p>
+                </div>
+            </section>
+
+            <section id="ajuda" class="hidden">
+                <h2>Assistente de Ajuda</h2>
+                <div id="helpContainer"></div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script>
+let usuarioLogado = "";
+let db = { prod: [], vend: [], desp: [] };
+
+function num(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+
+window.onload = () => {
+    const agora = new Date();
+    document.getElementById('filtroMesAno').value = agora.toISOString().slice(0,7);
+    document.getElementById('vData').valueAsDate = agora;
+    document.getElementById('dData').valueAsDate = agora;
+};
+
+// --- EXPLICAÇÕES DOS BLOCOS ---
+function explicar(t, txt) {
+    document.getElementById("modalTitulo").textContent = t;
+    document.getElementById("modalTexto").textContent = txt;
+    document.getElementById("modalExplica").classList.remove("hidden");
+}
+function fecharModal() { document.getElementById("modalExplica").classList.add("hidden"); }
+
+function realizarLogin() {
+    const user = document.getElementById("userField").value.trim().toLowerCase();
+    const pass = document.getElementById("passField").value;
+    if(!user || !pass) return;
+    localStorage.setItem("GP_AUTH_" + user, pass);
+    usuarioLogado = user;
+    const data = localStorage.getItem("GP_DATA_" + user);
+    db = data ? JSON.parse(data) : { prod: [], vend: [], desp: [] };
+    document.getElementById("userNameHeader").textContent = user.toUpperCase();
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+    atualizarTudo();
+}
+
+function atualizarTudo() {
+    renderEstoque(); renderVendas(); renderDespesas(); renderDashboard(); renderRelatorios();
+    const s = document.getElementById("vProdSelect");
+    s.innerHTML = '<option value="">Produto...</option>';
+    db.prod.forEach((p, i) => s.innerHTML += `<option value="${i}">${p.n} (${p.q})</option>`);
+    if(usuarioLogado) localStorage.setItem("GP_DATA_" + usuarioLogado, JSON.stringify(db));
+}
+
+function addProduto() {
+    db.prod.push({
+        n: document.getElementById("pnome").value.toUpperCase() || "PRODUTO",
+        q: parseInt(document.getElementById("pqtd").value) || 0,
+        c: num(document.getElementById("pcusto").value),
+        v: num(document.getElementById("pvenda").value)
+    });
+    atualizarTudo();
+}
+
+function renderEstoque() {
+    const t = document.getElementById("tEstoque"); 
+    const busca = document.getElementById("searchEstoque").value.toUpperCase();
+    t.innerHTML = "";
+    db.prod.forEach((p, i) => {
+        if(p.n.includes(busca)) {
+            t.innerHTML += `<tr><td>${p.n}</td><td>${p.q}</td><td>${p.c.toFixed(2)}</td><td>${p.v.toFixed(2)}</td>
+            <td><button class="btn-action" style="background:var(--danger)" onclick="db.prod.splice(${i},1);atualizarTudo()">Excluir</button></td></tr>`;
+        }
+    });
+}
+
+function vender() {
+    const idx = document.getElementById("vProdSelect").value;
+    const qtd = parseInt(document.getElementById("vQtdInput").value) || 0;
+    if(idx === "" || qtd <= 0) return;
+    const p = db.prod[idx];
+    if(p.q < qtd) return alert("Estoque insuficiente");
+    p.q -= qtd;
+    db.vend.push({n: p.n, q: qtd, t: p.v * qtd, l: (p.v - p.c) * qtd, cUnit: p.c, data: document.getElementById("vData").value});
+    atualizarTudo();
+}
+
+function renderVendas() {
+    const t = document.getElementById("tVendas");
+    const busca = document.getElementById("searchVendas").value.toUpperCase();
+    const mes = document.getElementById("filtroMesAno").value;
+    t.innerHTML = "";
+    db.vend.forEach((v, i) => {
+        if(v.data.startsWith(mes) && v.n.includes(busca)) {
+            t.innerHTML += `<tr><td>${v.data}</td><td>${v.n}</td><td>${v.q}</td><td>${num(v.t).toFixed(2)}</td>
+            <td style="display:flex; gap:5px">
+                <button class="btn-action" style="background:#64748b" onclick="estornarVenda(${i})">Estornar</button>
+                <button class="btn-action" style="background:var(--danger)" onclick="db.vend.splice(${i},1);atualizarTudo()">Excluir</button>
+            </td></tr>`;
+        }
+    });
+}
+
+function estornarVenda(i) {
+    const v = db.vend[i];
+    const p = db.prod.find(item => item.n === v.n);
+    if(p) p.q += v.q;
+    db.vend.splice(i, 1);
+    atualizarTudo();
+}
+
+function addDespesa() {
+    db.desp.push({
+        n: document.getElementById("dnome").value.toUpperCase() || "CONTA",
+        v: num(document.getElementById("dvalor").value),
+        t: document.getElementById("dtipo").value,
+        data: document.getElementById("dData").value,
+        pago: false
+    });
+    atualizarTudo();
+}
+
+function renderDespesas() {
+    const t = document.getElementById("tDespesas"); t.innerHTML = "";
+    const mes = document.getElementById("filtroMesAno").value;
+    db.desp.forEach((d, i) => {
+        if(d.data.startsWith(mes)) {
+            const cor = d.t === "Fixa" ? "#3b82f6" : "#f59e0b";
+            t.innerHTML += `<tr><td>${d.data}</td><td>${d.n}</td>
+            <td><span class="badge" style="background:${cor}">${d.t}</span></td>
+            <td>${num(d.v).toFixed(2)}</td>
+            <td>${d.pago ? 'PAGO' : `<button class="btn-main" style="padding:4px 8px; font-size:0.7rem" onclick="db.desp[${i}].pago=true;atualizarTudo()">Pagar</button>`}</td>
+            <td><button class="btn-action" style="background:var(--danger)" onclick="db.desp.splice(${i},1);atualizarTudo()">Excluir</button></td></tr>`;
+        }
+    });
+}
+
+function renderDashboard() {
+    const mes = document.getElementById("filtroMesAno").value;
+    const vv = db.vend.filter(v => v.data.startsWith(mes));
+    const dp = db.desp.filter(d => d.data.startsWith(mes) && d.pago);
+    const fat = vv.reduce((s, x) => s + num(x.t), 0);
+    const lb = vv.reduce((s, x) => s + num(x.l), 0);
+    const dVal = dp.reduce((s, x) => s + num(x.v), 0);
+    document.getElementById("fatVal").textContent = "R$ " + fat.toFixed(2);
+    document.getElementById("lbVal").textContent = "R$ " + lb.toFixed(2);
+    document.getElementById("despVal").textContent = "R$ " + dVal.toFixed(2);
+    document.getElementById("liqVal").textContent = "R$ " + (lb - dVal).toFixed(2);
+}
+
+function renderRelatorios() {
+    const mes = document.getElementById("filtroMesAno").value;
+    const vv = db.vend.filter(v => v.data.startsWith(mes));
+    const fatTotal = vv.reduce((s, x) => s + num(x.t), 0);
+    const custoTotal = vv.reduce((s, x) => s + (num(x.cUnit || 0) * x.q), 0);
+    const margem = fatTotal > 0 ? (((fatTotal - custoTotal) / fatTotal) * 100) : 0;
+    document.getElementById("rFat").textContent = "R$ " + fatTotal.toFixed(2);
+    document.getElementById("rMargem").textContent = margem.toFixed(1) + "%";
+}
+
+// --- CENTRAL DE AJUDA INTELIGENTE ---
+function gerarDicas() {
+    const c = document.getElementById("helpContainer"); c.innerHTML = "";
+    
+    // Dica de Estoque
+    db.prod.forEach(p => { 
+        if(p.q < 3) c.innerHTML += `<div class="help-card" style="border-left-color:var(--danger)"><h4>Estoque Crítico</h4><p>O item <b>${p.n}</b> está com apenas ${p.q} unidades. Reponha logo!</p></div>`; 
+    });
+
+    // Dica Financeira
+    const mes = document.getElementById('filtroMesAno').value;
+    const dp = db.desp.filter(d => d.data.startsWith(mes) && !d.pago);
+    if(dp.length > 0) c.innerHTML += `<div class="help-card" style="border-left-color:var(--warning)"><h4>Contas Pendentes</h4><p>Você tem ${dp.length} despesa(s) aguardando pagamento este mês.</p></div>`;
+
+    if(c.innerHTML === "") c.innerHTML = "<p>Nenhum alerta no momento. Sua gestão está em dia!</p>";
+}
+
+function showSection(id) {
+    document.querySelectorAll("section").forEach(s => s.classList.add("hidden"));
+    document.querySelectorAll("aside button").forEach(b => b.classList.remove("active"));
+    document.getElementById(id).classList.remove("hidden");
+    document.getElementById('btn-'+id).classList.add("active");
+    if(id === 'ajuda') gerarDicas();
+}
+
+function fazerLogout() { location.reload(); }
+function limparBanco() { if(confirm("Zerar tudo?")) { db={prod:[],vend:[],desp:[]}; atualizarTudo(); } }
+</script>
+</body>
+</html>
